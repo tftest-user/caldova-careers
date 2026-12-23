@@ -27,6 +27,51 @@ test.describe('Open roles listing', () => {
         await expect(page.getByTestId('apply-form')).toBeVisible();
     });
 
+    test('filters roles by department and location', async ({ page }) => {
+        await page.goto('/');
+
+        const departmentFilter = page.getByTestId('department-filter');
+        const locationFilter = page.getByTestId('location-filter');
+        const resetFilters = page.getByTestId('reset-filters');
+
+        await test.step('filter to the Technology department', async () => {
+            await departmentFilter.selectOption('Technology');
+            await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(2);
+        });
+
+        await test.step('combine department and location filters', async () => {
+            await locationFilter.selectOption('Remote (US & Canada)');
+            await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(2);
+        });
+
+        await test.step('show the empty state for an unmatched combination', async () => {
+            await departmentFilter.selectOption('Finance');
+            await expect(page.getByTestId('empty-state')).toBeVisible();
+            await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(0);
+        });
+
+        await test.step('reset filters and restore all roles', async () => {
+            await resetFilters.click();
+            await expect(departmentFilter).toHaveValue('');
+            await expect(locationFilter).toHaveValue('');
+            await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(expectedRoleCount);
+        });
+    });
+
+    test('supports location-only filtering and restores all roles', async ({ page }) => {
+        await page.goto('/');
+
+        await test.step('filter by location only', async () => {
+            await page.getByTestId('location-filter').selectOption('Woodinville, WA, USA');
+            await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(3);
+        });
+
+        await test.step('reset the location filter', async () => {
+            await page.getByTestId('reset-filters').click();
+            await expect(page.locator('[data-testid="role-card"]:visible')).toHaveCount(expectedRoleCount);
+        });
+    });
+
     for (const { title, location } of [
         { title: 'Senior Frontend Engineer', location: 'Remote (US & Canada)' },
         { title: 'Financial Analyst', location: 'Woodinville, WA, USA' },
